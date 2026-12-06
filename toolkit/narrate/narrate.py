@@ -32,7 +32,7 @@ RATE_HZ = 24000  # mono s16le
 def scenes(project: Path) -> dict[str, list[str]]:
     """The phrases of each `### <scene>` section, in script order. A section owns the text up to the next heading, so a
     scene without a narration block is an error instead of taking the next scene's block."""
-    text = (project / "script.md").read_text()
+    text = (project / "script.md").read_text(encoding="utf-8")
     out, missing = {}, []
     for name, body in re.findall(r"^### (\S+)\n(.*?)(?=^### |\Z)", text, re.S | re.M):
         block = re.search(r"```narration\n(.*?)\n```", body, re.S)
@@ -123,11 +123,11 @@ async def synth(cache: Path, engine: str, speak, spoken: str, voice: str, rate: 
     f_pcm, f_words = cache / f"{key}.pcm", cache / f"{key}.json"
     if not fresh and f_pcm.exists() and f_words.exists():
         MADE["cached"] += 1
-        return f_pcm.read_bytes(), json.loads(f_words.read_text())
+        return f_pcm.read_bytes(), json.loads(f_words.read_text(encoding="utf-8"))
     pcm, words = await speak(spoken, voice, rate)
     cache.mkdir(parents=True, exist_ok=True)
     f_pcm.write_bytes(pcm)
-    f_words.write_text(json.dumps(words))
+    f_words.write_text(json.dumps(words), encoding="utf-8")
     MADE["new"] += 1
     return pcm, words
 
@@ -224,7 +224,7 @@ async def main() -> None:
     p.add_argument("scene", nargs="*")
     a = p.parse_args()
     project = a.project.resolve()
-    conf = json.loads((project / "project.json").read_text())
+    conf = json.loads((project / "project.json").read_text(encoding="utf-8"))
     cfg = conf.get("voice", {})
     engine = a.engine or cfg.get("engine", "edge")
     voice = a.voice or cfg.get("id") or ("pt-BR-AntonioNeural" if conf.get("lang", "").startswith("pt") else "en-US-AndrewNeural")
@@ -233,11 +233,11 @@ async def main() -> None:
     build = project / "build"
     (build / "audio").mkdir(parents=True, exist_ok=True)
     f_timings, f_beats = build / "timings.json", build / "beats.json"
-    timings = json.loads(f_timings.read_text()) if f_timings.exists() else {}
-    beats = json.loads(f_beats.read_text()) if f_beats.exists() else {}
+    timings = json.loads(f_timings.read_text(encoding="utf-8")) if f_timings.exists() else {}
+    beats = json.loads(f_beats.read_text(encoding="utf-8")) if f_beats.exists() else {}
     # An fframes video keeps its floors in video/beats.json; a probe of app scenes wins for the scenes it measured.
     f_floors = project / "video" / "beats.json"
-    beats = {**(json.loads(f_floors.read_text()) if f_floors.exists() else {}), **beats}
+    beats = {**(json.loads(f_floors.read_text(encoding="utf-8")) if f_floors.exists() else {}), **beats}
     all_scenes = scenes(project)
     unknown = [s for s in a.scene if s not in all_scenes]
     if unknown:
@@ -246,7 +246,7 @@ async def main() -> None:
         timings[name] = await scene(build, name, all_scenes[name], engine, voice, rate, pause, beats.get(name, []),
                                     {**cfg.get("say", {}), **cfg.get("pronounce", {})}, a.fresh)
     timings = {s: timings[s] for s in all_scenes if s in timings}
-    f_timings.write_text(json.dumps(timings, indent=2, ensure_ascii=False))
+    f_timings.write_text(json.dumps(timings, indent=2, ensure_ascii=False), encoding="utf-8")
     for s, d in timings.items():
         print(f"{d['duration']:7.1f}s  {len(d['phrases']):2d} phrases  {s}")
     total = sum(d["duration"] for d in timings.values())

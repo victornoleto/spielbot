@@ -54,7 +54,8 @@ captions and badges: `slate` (default), `mono`, `daylight`, `aurora`, `ledger`, 
 `dusk`; `docs/styles.md` shows each one and when to pick it, and `bin/spielbot styles <project>` shows the
 project in all of them. `theme` overrides the preset's tokens (`bg surf line ink mut mark hi
 onHi`), for a brand color; keep the AA contrast of `ink` and `mut` on `bg` and `surf`. `APP_URL` in the environment
-overrides `app.baseUrl`.
+overrides `app.baseUrl`. `app.zoom` sets how far the camera eases in on clicks and callouts in app scenes (the
+preset's value, usually 1.22, when absent); `1` keeps the window still.
 
 ### Cards
 

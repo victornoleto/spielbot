@@ -80,7 +80,8 @@ const badgeAnim = (c, scene, dur) => `tl.fromTo("#${c}-badges .badge", { opacity
  * coordinates stay valid; a camera eases in on each group of clicks and back out.
  */
 function appScene(scene, dur) {
-    const c = id(scene), T = theme, A = { radius: 14, zoom: 1.22, ...S.app };
+    // project.json app.zoom overrides the preset's camera zoom; 1 keeps the window still.
+    const c = id(scene), T = theme, A = { radius: 14, zoom: 1.22, ...S.app, ...(cfg.app?.zoom && { zoom: cfg.app.zoom }) };
     const meta = JSON.parse(readFileSync(join(clips, `${scene}.json`)));
     const pts = meta.trail.map(([t, x, y, k]) => [r2(t + LEAD), x, y, k]);
     const before = pts.filter((p) => p[0] < 0).at(-1) ?? [0, 960, 540, 'm'];

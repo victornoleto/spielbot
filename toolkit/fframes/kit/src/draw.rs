@@ -44,6 +44,10 @@ pub const PAD: f32 = 24.0;
 pub const GAP: f32 = 12.0;
 /// Inner padding of a node box (`Nd`): left and right are the same.
 pub const ND_PAD: f32 = 18.0;
+/// A group frame (`frame_rect`: an account, an environment) keeps `FRAME_PAD` around its boxes and `FRAME_HEAD`
+/// above them, room for its label. Build it with `Rect::around`.
+pub const FRAME_PAD: f32 = 40.0;
+pub const FRAME_HEAD: f32 = 64.0;
 const THOUSANDS: char = match option_env!("SPIELBOT_THOUSANDS") {
     Some(s) => match s.as_bytes() {
         [b'.'] => '.',
@@ -604,6 +608,15 @@ impl Rect {
     /// The part below the first `h` px (the body under a header or a title bar).
     pub fn below(self, h: f32) -> Self {
         Self::new(self.x, self.y + h, self.w, self.h - h)
+    }
+    /// The group frame around `boxes`: `FRAME_PAD` on the left, right and bottom, `FRAME_HEAD` on top (its label),
+    /// so every frame keeps the same distance to what it holds.
+    pub fn around(boxes: &[Rect]) -> Self {
+        let x0 = boxes.iter().map(|b| b.x).fold(f32::MAX, f32::min);
+        let y0 = boxes.iter().map(|b| b.y).fold(f32::MAX, f32::min);
+        let x1 = boxes.iter().map(|b| b.x + b.w).fold(f32::MIN, f32::max);
+        let y1 = boxes.iter().map(|b| b.y + b.h).fold(f32::MIN, f32::max);
+        Self::new(x0 - FRAME_PAD, y0 - FRAME_HEAD, x1 - x0 + 2.0 * FRAME_PAD, y1 - y0 + FRAME_HEAD + FRAME_PAD)
     }
     /// A `w` x `h` rect centered in this one.
     pub fn centered(self, w: f32, h: f32) -> Self {

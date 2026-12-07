@@ -99,7 +99,7 @@ enters.
 | `cam` | a 2D camera over the diagram: keys of center and zoom, eased between them |
 | `K::header`, `K::words`, `K::caption`, `Tx` | scene header, words rising from a mask, the step caption, plain text |
 | `Nd`, `Rect` | a node: icon, title, subtitle, fitted inside its box; lit, dimmed and leaving by time |
-| `PAD`, `GAP`, `Rect::inset`, `below`, `centered`, `Link::mid` | spacing tokens and the helpers that lay content out from them |
+| `PAD`, `GAP`, `FRAME_PAD`, `Rect::inset`, `below`, `centered`, `around`, `Link::mid` | spacing tokens and the helpers that lay content out from them |
 | `K::fit` | the size and text that fit a width: shrinks to 80%, then cuts with an ellipsis, and warns |
 | `Conn` | a connector with rounded corners: draws itself, carries items (`flow`, `stream`, `item_to`) |
 | `Kind` | what travels: message, photo, alert, heartbeat, rejected; told apart by shape, not color |
@@ -123,6 +123,9 @@ Every card, panel and terminal follows the same box model, and a frame with a br
   positions from the box: `panel.inset(PAD)`, `.below(header)`, and size the box from its content (or the content
   from the box) so the last row ends exactly `PAD` above the bottom. Two items pinned to opposite sides of a box
   keep the same distance to their sides.
+- **Group frames are built from what they hold.** An account or environment frame is `Rect::around(&[boxes…])`:
+  `FRAME_PAD` on the left, right and bottom, `FRAME_HEAD` on top for its label. Frames side by side share their top
+  and bottom: align the boxes inside them.
 - **Between two boxes means centered in the gap.** A gate, badge or label that belongs to a link sits at
   `link.mid()`, centered on both axes; every gap of a row is the same width, so a row of gates is evenly spaced.
 - **Icon beside text keeps `GAP`.** A list of checks uses the plain icon (`check`, not a circled badge) at

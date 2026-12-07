@@ -30,14 +30,14 @@ TOKENS = ("bg", "surf", "line", "ink", "mut", "sub", "hi")
 def script_scenes(project: Path) -> dict[str, list[str]]:
     """The phrases of each `### <scene>` section of script.md, in order (the same reading as narrate.py)."""
     out = {}
-    for name, body in re.findall(r"^### (\S+)\n(.*?)(?=^### |\Z)", (project / "script.md").read_text(), re.S | re.M):
+    for name, body in re.findall(r"^### (\S+)\n(.*?)(?=^### |\Z)", (project / "script.md").read_text(encoding="utf-8"), re.S | re.M):
         block = re.search(r"```narration\n(.*?)\n```", body, re.S)
         out[name] = [" ".join(line.split()) for line in block[1].splitlines() if line.strip()] if block else []
     return out
 
 
 def settings(project: Path) -> dict:
-    conf = json.loads((project / "project.json").read_text())
+    conf = json.loads((project / "project.json").read_text(encoding="utf-8"))
     return {"lead": 0.6, "leads": {}, "fade": 0.5, **conf.get("fframes", {})}
 
 
@@ -57,9 +57,9 @@ def plan(project: Path) -> tuple[list[dict], bool]:
     """Every scene's timing, from the voice when it exists, else from the floors."""
     cfg, phrases = settings(project), script_scenes(project)
     timings_f = project / "build" / "timings.json"
-    timings = json.loads(timings_f.read_text()) if timings_f.exists() else {}
+    timings = json.loads(timings_f.read_text(encoding="utf-8")) if timings_f.exists() else {}
     floors_f = project / "video" / "beats.json"
-    floors = json.loads(floors_f.read_text()) if floors_f.exists() else {}
+    floors = json.loads(floors_f.read_text(encoding="utf-8")) if floors_f.exists() else {}
     voiced = bool(timings) and all(s in timings for s in phrases)
     out = []
     for scene, texts in phrases.items():
@@ -131,7 +131,7 @@ def timing(project: Path) -> None:
         "}",
         "",
     ]
-    (video / "src" / "timing.rs").write_text("\n".join(lines))
+    (video / "src" / "timing.rs").write_text("\n".join(lines), encoding="utf-8")
     media = video / "media"
     for old in media.glob("voice-*.mp3"):
         old.unlink()
@@ -145,7 +145,7 @@ def timing(project: Path) -> None:
 def copy_music(project: Path, media: Path, total: float) -> dict | None:
     """`project.json` → `music`: the first track becomes media/music.mp3 (stereo, looped or cut to the video's
     length). Returns its levels, or None without music."""
-    conf = json.loads((project / "project.json").read_text()).get("music", {})
+    conf = json.loads((project / "project.json").read_text(encoding="utf-8")).get("music", {})
     target = media / "music.mp3"
     tracks = list(conf.get("tracks", {}).values())
     if not tracks:
@@ -180,20 +180,20 @@ def new(project: Path) -> None:
     slug = re.sub(r"[^a-z0-9]+", "-", project.name.lower()).strip("-") or "video"
     crate = slug if slug[0].isalpha() else f"video-{slug}"
     for f in (video / "Cargo.toml", video / "src" / "main.rs", video / "src" / "lib.rs"):
-        f.write_text(f.read_text().replace("{{crate}}", crate).replace("{{crate_ident}}", crate.replace("-", "_"))
-                     .replace("{{kit}}", str(ROOT / "toolkit" / "fframes" / "kit")))
+        f.write_text(f.read_text(encoding="utf-8").replace("{{crate}}", crate).replace("{{crate_ident}}", crate.replace("-", "_"))
+                     .replace("{{kit}}", str(ROOT / "toolkit" / "fframes" / "kit")), encoding="utf-8")
     (video / "media").mkdir(exist_ok=True)
     fonts(video / "media")
     first = next(iter(script_scenes(project)), None)
     if first:
         lib = video / "src" / "lib.rs"
-        lib.write_text(lib.read_text().replace("{{first_scene}}", first))
+        lib.write_text(lib.read_text(encoding="utf-8").replace("{{first_scene}}", first), encoding="utf-8")
     timing(project)
     print(video)
 
 
 def env(project: Path) -> None:
-    conf = json.loads((project / "project.json").read_text())
+    conf = json.loads((project / "project.json").read_text(encoding="utf-8"))
     theme = conf.get("theme", {})
     for k in TOKENS:
         if re.fullmatch(r"#[0-9a-fA-F]{6}", theme.get(k, "")):

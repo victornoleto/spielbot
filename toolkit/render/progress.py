@@ -27,6 +27,6 @@ while p + 4 <= len(d):
     if d[p + 4] & 0x1f in (1, 5):
         n += 1
     p += 4 + size
-html = (project / 'build' / 'composition' / 'index.html').read_text()
+html = (project / 'build' / 'composition' / 'index.html').read_text(encoding="utf-8")
 total = float(re.search(r'data-composition-id="main"[^>]*data-duration="([\d.]+)"', html).group(1)) * 30
 print(f'{n} of {int(total)} frames ({100 * n / total:.0f}%)')

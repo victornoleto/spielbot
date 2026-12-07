@@ -18,7 +18,7 @@ mid = '--mid' in sys.argv
 build = project / 'build'
 out = build / 'frames'
 (out / 'grid').mkdir(parents=True, exist_ok=True)
-timings = json.loads((build / 'timings.json').read_text())
+timings = json.loads((build / 'timings.json').read_text(encoding="utf-8"))
 
 
 def frame(scene: str, t: float, name: str) -> None:
@@ -30,7 +30,7 @@ for scene, d in timings.items():
     meta = build / 'clips' / f'{scene}.json'
     if not meta.exists() or (wanted and scene not in wanted):
         continue
-    start = json.loads(meta.read_text())['start']
+    start = json.loads(meta.read_text(encoding="utf-8"))['start']
     ph = d['phrases']
     for i, f in enumerate(ph):
         end = ph[i + 1]['start'] if i + 1 < len(ph) else d['duration']

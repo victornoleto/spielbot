@@ -35,6 +35,21 @@ class Respell(unittest.TestCase):
         self.assertEqual(index, [0, 1, 3])
 
 
+    def test_a_key_matches_whole_words_only(self):
+        self.assertEqual(narrate.respell("A idade do id e os IDs.", {"id": "ái-dí"})[0], "A idade do ái-dí e os ái-dís.")
+
+    def test_a_key_of_several_words_respells_them_together_and_keeps_one_index_per_script_word(self):
+        spoken, index = narrate.respell("Com FOR UPDATE SKIP LOCKED, pronto.", {"SKIP LOCKED": "squíp lóqued", "FOR UPDATE": "fór âp-dêit"})
+        self.assertEqual(spoken, "Com fór âp-dêit squíp lóqued, pronto.")
+        self.assertEqual(index, [0, 1, 2, 3, 4, 5])
+
+    def test_the_lexicon_of_the_language_respells_common_english_terms(self):
+        lex = narrate.lexicon("pt-BR")
+        self.assertEqual(narrate.respell("As queries da fila de CO.", lex)[0], "As cuíris da fila de cê-ó.")
+        self.assertEqual(narrate.lexicon("pt-PT"), lex)
+        self.assertEqual(narrate.lexicon("xx-YY"), {})
+
+
 class WordStarts(unittest.TestCase):
     def test_uses_the_engine_times_when_it_timed_every_spoken_word(self):
         spoken, index = narrate.respell("Restart nginx now", {"nginx": "engine x"})

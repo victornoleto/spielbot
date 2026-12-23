@@ -21,7 +21,9 @@ the phrases that changed (the probe and narrate loop changes pauses far more oft
 every phrase again, for another take from an engine that varies.
 
 "voice.pronounce" ({"nginx": "engine x", ...}) respells words for the voice only; captions keep the script's spelling.
-A key matches the start of a word, case-insensitive, and the rest of the word is kept ({"GIF": "jif"} turns "GIFs" into "jifs").
+A key matches whole words, case-insensitive, with a plural ending kept ({"GIF": "jif"} turns "GIFs" into "jifs", "id"
+never touches "idade"), and may span words ("SKIP LOCKED"). toolkit/narrate/lexicon/<lang>.json holds the respellings
+every video of that language shares; the project's entries win.
 """
 import argparse, asyncio, base64, hashlib, json, os, re, subprocess, urllib.error, urllib.request
 from pathlib import Path
@@ -134,17 +136,28 @@ async def synth(cache: Path, engine: str, speak, spoken: str, voice: str, rate: 
 
 def respell(phrase: str, pronounce: dict[str, str]) -> tuple[str, list[int]]:
     """What the voice reads, and for each script word the index of its first spoken word (a respelling can split one
-    word in two, as "nginx" -> "engine x", and the word timings follow the spoken words)."""
-    keys = sorted(pronounce, key=len, reverse=True)
-    out, index = [], []
-    for tok in phrase.split():
-        index.append(len(out))
+    word in two, as "nginx" -> "engine x", and the word timings follow the spoken words).
+
+    A key matches whole script words, case ignored: "id" respells "id" and "IDs" but never "idade". It may span several
+    words ("SKIP LOCKED"), and a plural ending (s, es) and punctuation around it are kept."""
+    keys = sorted(pronounce, key=lambda k: (len(k.split()), len(k)), reverse=True)
+    toks = phrase.split()
+    out, index, i = [], [], 0
+    while i < len(toks):
         for k in keys:
-            m = re.match(rf"(\W*){re.escape(k)}", tok, re.I)
+            n = len(k.split())
+            span = " ".join(toks[i:i + n])
+            m = re.fullmatch(rf"(\W*){re.escape(k)}((?:e?s)?\W*)", span, re.I) if len(toks) - i >= n else None
             if m:
-                tok = m[1] + pronounce[k] + tok[m.end():]
+                said = (m[1] + pronounce[k] + m[2]).split()
+                index += [len(out) + min(j, len(said) - 1) for j in range(n)]
+                out += said
+                i += n
                 break
-        out += tok.split()
+        else:
+            index.append(len(out))
+            out.append(toks[i])
+            i += 1
     return " ".join(out), index
 
 
@@ -213,6 +226,17 @@ async def scene(build: Path, name: str, phrases: list[str], engine: str, voice: 
     return timing
 
 
+LEXICON = Path(__file__).resolve().parent / "lexicon"
+
+
+def lexicon(lang: str) -> dict[str, str]:
+    """The toolkit's respellings for the video's language (lexicon/<lang>.json, else the first file of its base
+    language), under which the project's voice.pronounce goes. Empty for a language without a file."""
+    files = [LEXICON / f"{lang}.json", *sorted(LEXICON.glob(f"{lang.split('-')[0]}-*.json"))]
+    f = next((f for f in files if f.exists()), None)
+    return {k: v for k, v in json.loads(f.read_text(encoding="utf-8")).items() if k != "_"} if f else {}
+
+
 async def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("project", type=Path)
@@ -244,7 +268,7 @@ async def main() -> None:
         raise SystemExit(f"not in script.md: {', '.join(unknown)}")
     for name in a.scene or all_scenes:
         timings[name] = await scene(build, name, all_scenes[name], engine, voice, rate, pause, beats.get(name, []),
-                                    {**cfg.get("say", {}), **cfg.get("pronounce", {})}, a.fresh)
+                                    {**lexicon(conf.get("lang", "en-US")), **cfg.get("say", {}), **cfg.get("pronounce", {})}, a.fresh)
     timings = {s: timings[s] for s in all_scenes if s in timings}
     f_timings.write_text(json.dumps(timings, indent=2, ensure_ascii=False), encoding="utf-8")
     for s, d in timings.items():

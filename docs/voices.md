@@ -7,6 +7,33 @@ Every phrase is cached in `build/cache/tts/` under its engine, voice, rate and s
 the phrases that changed and prints how many it generated. `--fresh` generates every phrase of the named scenes
 again, for another take.
 
+## Pronunciation
+
+A voice reads its own language: in a pt-BR video, "query", "worker", "CO" or "ID" come out as Portuguese words
+unless they are respelled. Three layers decide what the voice reads, the later winning:
+
+1. `toolkit/narrate/lexicon/<lang>.json`: the respellings every video of that language shares (query → "cuíri",
+   worker → "uôrcur", ID → "ái-dí", CO → "cê-ó", SQL → "ésse-quê-éle"). A term that comes back in a second video
+   belongs here, with its plural when it is irregular.
+2. `project.json` → `voice.pronounce`: the project's own terms (product names, identifiers), and a word that is
+   fine as written mapped to itself (`{"Laravel": "Laravel"}`).
+3. The script itself, for a one-off (a number, a phrase that reads better rewritten).
+
+A key matches whole words, case ignored, with a plural ending kept, and may span words (`"SKIP LOCKED"`).
+
+`bin/spielbot lint` fails, in a video whose language is not English, on every word a voice of that language will
+likely misread and no layer covers: acronyms (CO, SQL), letters mixed with digits (p95, CO2), identifiers
+(pg_stat_statements) and English spellings (k, w, y, th, sh, ck, a final consonant Portuguese does not end on). It
+is a heuristic: an English word spelled like a Portuguese one ("queries", "cache") passes it, so read the narration
+for those too and add them to the lexicon.
+
+Write a respelling with the language's own spelling rules, or the voice reads the respelling wrong too. In pt-BR:
+
+- `qu` before e or i is a hard k ("quíris" says "kíris"): write `cu` for the English kw ("cuíris").
+- An English final schwa is `-ur` ("uôrcur"); `-er` reads "ér".
+- `ô` and `ê` are closed, `ó` and `é` open: "uôr" for work, "póst" for post.
+- An acronym said letter by letter is the letters' Portuguese names joined by hyphens: "cê-ó", "a-pê-í".
+
 ## edge (default, free)
 
 Microsoft Edge neural voices through `edge-tts`, with word timings for captions. No account. The service has no

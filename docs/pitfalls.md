@@ -26,3 +26,6 @@ Real failures from production runs, with the fix already in the toolkit or the r
 - **A box too small for its text, two labels on each other.** `hyperframes check` samples a handful of instants
   over the whole video and measures clipping containers only: it passed a 16-minute video whose cards pushed their
   icons onto the border. `bin/spielbot audit` measures every box at the end of every phrase, and `render` runs it.
+- **An English term read as Portuguese.** "queries" respelled "quíris" is read "kíris"; "id" and "CO" with no
+  respelling are read as Portuguese words. Respellings follow the voice's spelling rules (`docs/voices.md`), and
+  `lint` refuses a foreign word nothing respells.

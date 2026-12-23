@@ -19,7 +19,8 @@ Write `script.md` and `project.json` from the brief. Read `docs/principles.md` a
    table, flow or big number is a data card, `docs/project-format.md`), badges. Leave `music.tracks` empty until
    compose.
 5. **Self-check.** `bin/spielbot lint <project>` prints no `error`: every scene has a Kind and a narration block
-   and every card scene has its card in `project.json`, with its fields. Its last line estimates the length:
+   and every card scene has its card in `project.json`, with its fields, and every foreign word of a narration in
+   another language than English has a respelling (`docs/voices.md#pronunciation`). Its last line estimates the length:
    compare it with the brief. A `warn` for beats or a motion scene "not written yet" is expected at this phase.
 6. Show the script with the estimated length, and wait.
 

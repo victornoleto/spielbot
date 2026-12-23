@@ -2,7 +2,7 @@
 // its narration and its other half (beats in scenes.mjs, a card in project.json, a function in motion.mjs).
 // Usage: node toolkit/lint.mjs <project>     Exit code 1 when there is an error. A warning does not fail: the script is
 // written before the beats and the motion scenes, so a half that is still missing only warns.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { hasIcon } from './compose/kit.mjs';
@@ -14,6 +14,44 @@ import { STYLES } from './compose/styles/index.mjs';
 const NEEDS = { title: ['title'], chapter: ['title'], list: ['title', 'items'], closing: ['lines'], bars: ['data'], line: ['data'],
     donut: ['data'], table: ['columns', 'rows'], flow: ['steps'], stat: ['value'] };
 const TYPES = [...Object.keys(CARDS), ...Object.keys(DATA_CARDS)];
+
+const LEXICON = join(import.meta.dirname, 'narrate', 'lexicon');
+
+/** The toolkit's respellings for `lang` (narrate.py reads the same file): lexicon/<lang>.json, else its base language. */
+export function readLexicon(lang = 'en-US') {
+    const base = lang.split('-')[0];
+    const file = [`${lang}.json`, ...(existsSync(LEXICON) ? readdirSync(LEXICON).filter((f) => f.startsWith(`${base}-`)).sort() : [])]
+        .map((f) => join(LEXICON, f)).find((f) => existsSync(f));
+    if (!file) return {};
+    const { _, ...words } = JSON.parse(readFileSync(file, 'utf8'));
+    return words;
+}
+
+/**
+ * The words of a narration a voice of another language will likely misread, with no respelling: acronyms (CO, SQL),
+ * letters and digits mixed (p95, CO2), identifiers (pg_stat_statements) and words spelled the English way (query,
+ * worker, job). A word is resolved when a key of `known` (lexicon plus voice.pronounce) covers it; a word that is fine
+ * as written goes in voice.pronounce mapped to itself ({"Laravel": "Laravel"}).
+ */
+export function foreignWords(phrases, known) {
+    const keys = Object.keys(known).map((k) => k.toLowerCase().split(/\s+/));
+    const covered = (w, prev, next) => keys.some((k) => k.some((part, i) => {
+        if (!new RegExp(`^${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s)?$`, 'i').test(w)) return false;
+        // A word of a key of several words counts only beside the words that go with it.
+        return k.length === 1 || ((i === 0 || k[i - 1] === prev) && (i === k.length - 1 || k[i + 1] === next));
+    }));
+    const odd = (w) => /^[A-Z]{2,}[0-9]*s?$/.test(w) || /[a-z][0-9]|[0-9][a-z]/i.test(w) || w.includes('_')
+        || /[kwy]|th|sh|ck/i.test(w) || /[^aeiouáéíóúâêôãõàlrszmnx]s?$/i.test(w);
+    const found = new Set();
+    for (const p of phrases) {
+        const words = p.split(/\s+/).map((t) => t.replace(/^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu, ''));
+        words.forEach((w, i) => {
+            if (!w || /^[0-9.,]+$/.test(w) || !odd(w)) return;
+            if (!covered(w, words[i - 1]?.toLowerCase(), words[i + 1]?.toLowerCase())) found.add(w);
+        });
+    }
+    return [...found];
+}
 
 /** The scenes of script.md in order: [{ id, kind, type, phrases }]. `phrases` is null without a narration block. */
 export function parseScript(text) {
@@ -31,7 +69,7 @@ export function parseScript(text) {
  * @param motion  the default export of motion.mjs ({} without the file)
  * @param exists  path relative to the project => whether the file is there
  */
-export function check({ scenes, cfg, app = {}, motion = {}, exists }) {
+export function check({ scenes, cfg, app = {}, motion = {}, exists, lexicon = readLexicon(cfg.lang) }) {
     const errors = [], warnings = [];
     const cards = cfg.cards ?? {}, ids = new Set(scenes.map((s) => s.id));
     if (!scenes.length) errors.push('script.md: no "### <scene>" heading');
@@ -65,6 +103,12 @@ export function check({ scenes, cfg, app = {}, motion = {}, exists }) {
         } else {
             errors.push(`${s.id}: no "- **Kind:** app | card (<type>) | motion" line`);
         }
+    }
+    // A voice reads its own language: every foreign word of a narration in another language is respelled or accepted.
+    if (!(cfg.lang ?? 'en-US').startsWith('en')) {
+        const known = { ...lexicon, ...cfg.voice?.say, ...cfg.voice?.pronounce };
+        const words = foreignWords(scenes.flatMap((s) => s.phrases ?? []), known);
+        if (words.length) errors.push(`voice: ${words.length} word(s) the ${cfg.lang} voice may misread, not in voice.pronounce nor the toolkit lexicon: ${words.join(', ')} (docs/voices.md#pronunciation)`);
     }
     for (const [id, list] of Object.entries(cfg.badges ?? {})) for (const b of list) if (b.icon && !hasIcon(b.icon)) errors.push(`${id}: unknown badge icon "${b.icon}"`);
     for (const [id, c] of Object.entries(cards)) for (const s of c.steps ?? []) if (s.icon && !hasIcon(s.icon)) errors.push(`${id}: unknown step icon "${s.icon}"`);

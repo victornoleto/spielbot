@@ -11,10 +11,12 @@ description: Phase 4 of a spielbot video. Use to choose a voice and generate nar
 2. Set the chosen voice in `project.json` → `voice`.
 3. **Narrate.** `bin/spielbot lint <project>` first: no `error`, and no `warn` about beats. With app scenes, make sure `build/beats.json` is fresh (from the last `probe`), then
    `bin/spielbot narrate <project>`. It prints each scene's length and the total.
-4. Listen-check without ears: phrases with odd pronunciation are usually numbers, acronyms and foreign words.
-   Rewrite those phrases the way they should sound and regenerate only their scenes
-   (`bin/spielbot narrate <project> <scene>`). A word that recurs (a product name, an English term) goes in `project.json` →
-   `voice.pronounce` instead, so the captions keep the right spelling; then regenerate every scene.
+4. **Pronunciation** (`docs/voices.md#pronunciation`): `lint` already refused every acronym, identifier and English
+   spelling no respelling covers. Read the narration once more for English words spelled like Portuguese ones
+   (queries, cache) and numbers. A term any video of this language may use goes in
+   `toolkit/narrate/lexicon/<lang>.json`; a project term in `project.json` → `voice.pronounce`; then regenerate every
+   scene. A one-off is rewritten in the phrase, and only its scene is regenerated
+   (`bin/spielbot narrate <project> <scene>`). Respell with the language's own spelling rules.
 
 **Gate:** the user approves the voice and the total length. Next: `spielbot-capture` when there are app scenes,
 else `spielbot-compose`.

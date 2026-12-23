@@ -1,7 +1,7 @@
 // Unit tests of toolkit/lint.mjs. Run: node --test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { check, lint, parseScript } from '../toolkit/lint.mjs';
+import { check, foreignWords, lint, parseScript, readLexicon } from '../toolkit/lint.mjs';
 
 const SCRIPT = `# Script
 
@@ -114,4 +114,24 @@ test('the fframes engine warns about app scenes and a missing video/, and an unk
     assert.match(r.warnings.join('\n'), /no video\//);
     assert.match(r.warnings.join('\n'), /01-a: the fframes engine does not place app recordings/);
     assert.match(check({ scenes, cfg: { engine: 'remotion' }, exists: () => false }).errors.join('\n'), /unknown engine "remotion"/);
+});
+
+test('foreign words: acronyms, identifiers and English spellings without a respelling are listed once (an English word spelled like a Portuguese one, as queries, needs the lexicon)', () => {
+    const phrases = ['A fila de CO usa queries com SKIP LOCKED.', 'Os workers leem pg_stat_statements e o p95 do card.', 'Antes, os índices reais.'];
+    assert.deepEqual(foreignWords(phrases, {}), ['CO', 'SKIP', 'LOCKED', 'workers', 'pg_stat_statements', 'p95', 'card']);
+});
+
+test('foreign words: a lexicon key covers the word, its plural, any case, and a key of several words its own words only', () => {
+    const known = { co: 'cê-ó', worker: 'uôrcur', queries: 'cuíris', 'SKIP LOCKED': 'squíp lóqued' };
+    assert.deepEqual(foreignWords(['A fila de CO, os Workers e as queries com SKIP LOCKED.'], known), []);
+    assert.deepEqual(foreignWords(['Um LOCKED sozinho.'], known), ['LOCKED']);
+});
+
+test('foreign words: a narration in another language than English must respell them; the toolkit lexicon counts', () => {
+    const scenes = parseScript('### a\n\n- **Kind:** motion\n\n```narration\nOs workers leem a query do card.\n```\n');
+    const pt = check({ scenes, cfg: { lang: 'pt-BR' }, motion: { a: () => ({}) }, exists: () => true, lexicon: { worker: 'uôrcur' } });
+    assert.match(pt.errors.join('\n'), /voice: 2 word\(s\).*query, card/);
+    const en = check({ scenes, cfg: { lang: 'en-US' }, motion: { a: () => ({}) }, exists: () => true });
+    assert.deepEqual(en.errors, []);
+    assert.equal(readLexicon('pt-BR').queries, 'cuíris');
 });

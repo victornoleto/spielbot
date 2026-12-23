@@ -58,6 +58,7 @@ case "$cmd" in
                   [ "$name" = preview ] && set -- "$@" --draft
                   mkdir -p "$p/build/out"; fframes_run "$p" render -o "$(cd "$p" && pwd)/build/out/$name.mp4" "$@"; fi
               SPIELBOT_HF="$HF" exec node "$ROOT/toolkit/render/render.mjs" "$@" ;;
+    pace)     need_project "${1:-}"; exec node "$ROOT/toolkit/render/pace.mjs" "$@" ;;
     video)    need_project "${1:-}"; exec uv run --quiet "$ROOT/toolkit/fframes/video.py" new "$1" ;;
     layout)   need_project "${1:-}"; exec node "$ROOT/toolkit/fframes/layout.mjs" "$@" ;;
     timing)   need_project "${1:-}"; exec uv run --quiet "$ROOT/toolkit/fframes/video.py" timing "$1" ;;
@@ -97,6 +98,7 @@ spielbot <command> <project-dir> [args]
   render <project> [name] [--scene <id>] [flags…]   (fframes: name `preview` = half-size draft)
                                     build/out/<name>.mp4 at -16 LUFS, with .srt, .vtt and chapters beside it;
                                     --scene renders one scene; other flags go to hyperframes render
+  pace <project> [name]             long passages of build/out/<name>.mp4 where the picture barely changes
   progress <project>                frames encoded so far by a running render
   skills sync | update              install the agent skills skills-lock.json pins | move them to their latest commit
   hf <args…>                        the pinned HyperFrames CLI (catalog, media-use, auth, docs, …)

@@ -14,6 +14,10 @@ description: Phase 7 of a spielbot video. Use to render the final MP4, follow it
    -16 LUFS; it writes no subtitle or chapter files.
 3. **Verify:** h264 1920x1080 at 30/1, an aac stream, duration within 0.1 s of the composition's total, loudness
    within 1 LU of -16 LUFS.
+   A `warn  pace` line names a passage of 20 s or more where the picture barely changes. Look at its frames: when the
+   viewer already understood the shot, offer the user to split the scene, clear the frame for the next idea or cut the
+   phrase (`spielbot-update`). A held screen the voice is explaining is fine. The fframes engine does not run it: use
+   `bin/spielbot pace <project> <name>`.
 4. **Deliver** the MP4 and its subtitle files to the brief's destination; `<name>.chapters.txt` is the chapter list
    for the description of a video platform. For a remote machine: `rsync -av --progress <file> <host>:<dir>/`, then
    compare `sha256sum` on both sides.

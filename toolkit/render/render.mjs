@@ -10,6 +10,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pace } from './pace.mjs';
 
 const TARGET = 'I=-16:TP=-1.5:LRA=11';
 const args = process.argv.slice(2);
@@ -65,6 +66,8 @@ if (raw !== out) {
 if (format === 'mp4') {
     console.log(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height,r_frame_rate:format=duration', '-of', 'compact', out], { encoding: 'utf8' }).trim());
     console.log((ffmpeg(['-i', out, '-af', 'ebur128', '-f', 'null', '-']).match(/Integrated loudness:\s*\n\s*(I:.*)/)?.[1] ?? 'I: no audio').trim());
+    // Advice only: the file is already good, so a failure here must not fail the render.
+    await pace(project, out, scene).catch((e) => console.error(`warn  pace: not measured (${e.message})`));
 }
 if (!scene) {
     for (const [from, to] of [['captions.srt', `${name}.srt`], ['captions.vtt', `${name}.vtt`], ['chapters.txt', `${name}.chapters.txt`]]) {

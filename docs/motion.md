@@ -103,6 +103,11 @@ empty (a warning). It must end with `0 error(s)`; `bin/spielbot render` runs it 
 otherwise. It does not judge hierarchy, rhythm or balance: read `bin/spielbot snapshot <project> --at <t>` at the
 end of each phrase too, each part present, the highlighted thing named in text or by an icon.
 
+`bin/spielbot pace <project> [name]`, which `render` also runs on the finished MP4, warns about each passage of 20 s or
+more where the picture barely changes. The usual cause is one diagram that gains a small box per phrase: give the next
+idea a composition of its own. To check before the full render, run it on one scene:
+`bin/spielbot render <project> --scene <id> --quality draft`.
+
 ## Skills
 
 `bin/spielbot doctor --fix` installs these into the project (`package.json` → `skills`, pinned by

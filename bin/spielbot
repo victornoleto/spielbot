@@ -48,6 +48,7 @@ case "$cmd" in
                   node "$ROOT/toolkit/compose/build.mjs" "$p" --no-video --style "$s" --out "$out" >/dev/null
                   (cd "$out" && $HF snapshot --frames 8 --output "$p/build/styles/$s-sheet" >/dev/null 2>&1) && echo "$p/build/styles/$s-sheet/contact-sheet.jpg"
               done ;;
+    audit)    need_project "${1:-}"; exec node "$ROOT/toolkit/compose/audit.mjs" "$@" ;;
     check)    need_project "${1:-}"; cd "$1/build/composition" && exec $HF check --json 2>../check.log ;;
     snapshot) need_project "${1:-}"; p=$1; shift; cd "$p/build/composition" && exec $HF snapshot "$@" ;;
     preview)  need_project "${1:-}"; cd "$1/build/composition" && exec $HF preview --background ;;
@@ -85,6 +86,7 @@ spielbot <command> <project-dir> [args]
                                     --style <name> tries a preset
   styles <project> [style…]         the project in every preset, a contact sheet each (build/styles/)
   check | preview <project>         hyperframes check --json | preview in the background
+  audit <project> [scene…]          layout at the end of every phrase: padding, overlap, caption, fill (build/audit.json)
   snapshot <project> [--at t …]     hyperframes snapshot
   video <project>                   fframes engine: create video/, the Rust crate of the video (templates/fframes)
   timing <project>                  fframes engine: video/src/timing.rs and the voices, from build/timings.json

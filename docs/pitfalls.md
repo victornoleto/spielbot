@@ -23,3 +23,6 @@ Real failures from production runs, with the fix already in the toolkit or the r
   phrase. Never narrate what the screen does not show.
 - **Long captures and big copies.** An action that copies large files (reprocessing, imports) must be undone by
   `teardown.sh`, including files on disk, or disk fills across retakes.
+- **A box too small for its text, two labels on each other.** `hyperframes check` samples a handful of instants
+  over the whole video and measures clipping containers only: it passed a 16-minute video whose cards pushed their
+  icons onto the border. `bin/spielbot audit` measures every box at the end of every phrase, and `render` runs it.

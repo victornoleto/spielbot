@@ -96,7 +96,7 @@ function chapter(ctx) {
       <div style="position:absolute;left:${left}px;${center ? `right:${X}px;text-align:center;align-items:center;justify-content:center;` : `width:${max}px;`}top:${o.top ?? 380}px;display:flex;flex-direction:column;gap:${o.gap ?? 26}px">
         <div id="${id}-tit" style="${disp(T, size)}color:${T.ink}">${esc(c.title)}</div>
         ${c.subtitle ? `<div id="${id}-sub" style="${body(T, 42)};color:${T.mut};opacity:0">${esc(c.subtitle)}</div>` : ''}
-        ${ruler ? '' : `<div id="${id}-pro" style="margin-top:${o.progressGap ?? 70}px;opacity:0;display:flex;${center ? 'justify-content:center' : ''}">${prog}</div>`}
+        ${ruler ? '' : `<div id="${id}-pro" data-free style="margin-top:${o.progressGap ?? 70}px;opacity:0;display:flex;${center ? 'justify-content:center' : ''}">${prog}</div>`}
       </div>
       ${ruler ? `<div id="${id}-pro" style="opacity:0">${prog}</div>` : ''}`;
     const script = `

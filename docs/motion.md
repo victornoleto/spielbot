@@ -73,10 +73,35 @@ them first and write a motion scene when the idea needs something they do not dr
 - **Spotlight on a screenshot:** an SVG mask whose hole animates (`attr: { x, y, width, height }`) from control to
   control, with a drawn curved arrow and a numbered note.
 
+## Layout
+
+Every box of a drawn scene follows one box model, and a frame with a broken box is not done. These rules hold for
+motion scenes and for any card markup a project adds:
+
+- **A box grows with its content.** Give a box that holds text a width and `min-height`, never a fixed `height`:
+  an icon, a title and a subtitle at 46 + 34 + 27 px with two 16 px gaps and 28 px of padding need 206 px, and a
+  150 px box pushes the icon onto its top border. Center the content in the box with flex, not with a guessed `top`.
+- **One padding on every side.** Content sits the same distance from the left, right, top and bottom border. Pick
+  spacing from one scale (4, 8, 12, 16, 24, 32, 48, 64 px) and keep tight steps inside a group and wide ones between
+  groups.
+- **Tiles share the row.** A row of equal tiles inside a box fills the box's inner width: `display:flex; gap:12px`
+  with `flex:1` on each tile, so the left and right margins equal the padding. A strip of empty space at the end of
+  the row reads as a mistake.
+- **Labels stack in flow, not by coordinates.** Pills, badges and notes that enter one after another go into one
+  flex column (or row) with a `gap`, so a later one can never land on an earlier one. Absolute coordinates are for
+  the parts of a diagram, each in a region of its own.
+- **Room for the caption.** Nothing comes within 16 px of the caption on screen; plan content to end around y = 860.
+- **Intended overlap is declared.** A ring around a node, a marker over a column, a progress strip that keeps its own
+  width: put `data-free` on it, and the audit leaves it out.
+
 ## Check
 
-`bin/spielbot snapshot <project> --at <t>` at the end of each phrase: each part present, no text outside the frame
-or over another, the highlighted thing named in text or by an icon.
+`bin/spielbot audit <project>` seeks the end of every phrase of the built composition and measures the live DOM:
+a child reaching into its box's padding, a text wider or taller than its box, two boxes or labels on each other
+(nested ones are fine), content off the frame or on the caption, and a row of equal tiles leaving part of its row
+empty (a warning). It must end with `0 error(s)`; `bin/spielbot render` runs it first and refuses to render
+otherwise. It does not judge hierarchy, rhythm or balance: read `bin/spielbot snapshot <project> --at <t>` at the
+end of each phrase too, each part present, the highlighted thing named in text or by an icon.
 
 ## Skills
 
@@ -88,6 +113,7 @@ or over another, the highlighted thing named in text or by an icon.
 | the motion language of the video: tone, pacing, what moves and what stays still | `motion-art-direction` |
 | a duration, a curve, a stagger, motion that feels stiff or floaty | `animation-principles` |
 | layout, focal point, safe areas, where things enter and leave, a camera move | `shot-composition` |
+| spacing scale, grouping, rhythm, a box model that holds (its `reference/layout.md`), when installed | `impeccable` |
 | a diagram or flow that builds step by step | `diagram-animation` |
 | a headline, a word that changes, text on a path | `kinetic-typography` |
 | GSAP API: tweens, timeline positions, plugins (SplitText, DrawSVG, MorphSVG), utils, performance | `gsap-core`, `gsap-timeline`, `gsap-plugins`, `gsap-utils`, `gsap-performance` |

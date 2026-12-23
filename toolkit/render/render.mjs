@@ -3,6 +3,7 @@
 //   name            build/out/<name>.<ext>; default "video", or the scene id with --scene
 //   --scene <id>    only that scene (from build/timeline.json): a quick look at one change
 //   --no-normalize  keep the mix as rendered
+//   --no-audit      skip the layout audit (toolkit/compose/audit.mjs), which otherwise must pass before a render
 //   flags…          passed to `hyperframes render`: --quality draft, --fps 60, --format webm|mov|gif, --workers 2 …
 // An MP4 is normalized to -16 LUFS in two passes (the picture is copied, not encoded again). A full render also
 // gets <name>.srt, <name>.vtt and, with chapter cards, <name>.chapters.txt.
@@ -21,6 +22,7 @@ const take = (flag, valued) => {
 };
 const scene = take('--scene', true);
 const normalize = !take('--no-normalize');
+const audited = !take('--no-audit');
 const format = args.includes('--format') ? args[args.indexOf('--format') + 1] : 'mp4';
 if (!['mp4', 'webm', 'mov', 'gif'].includes(format)) throw new Error(`--format ${format}: use \`bin/spielbot hf render\` for it`);
 const build = join(project, 'build'), comp = join(build, 'composition'), outDir = join(build, 'out');
@@ -32,6 +34,12 @@ if (scene) {
     const { scenes } = JSON.parse(readFileSync(join(build, 'timeline.json'), 'utf8'));
     if (!scenes[scene]) throw new Error(`--scene ${scene}: not in the composition (${Object.keys(scenes).join(', ')})`);
     range.push('--start', String(scenes[scene].start), '--end', String(Math.round((scenes[scene].start + scenes[scene].duration) * 100) / 100));
+}
+
+// Spacing faults (a box too small for its text, two labels on each other) cost a full render to see: refuse first.
+if (audited) {
+    const a = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'compose', 'audit.mjs'), project, ...(scene ? [scene] : [])], { stdio: 'inherit' });
+    if (a.status !== 0) { console.error('render: the layout audit found errors (build/audit.json); fix them, or pass --no-audit'); process.exit(1); }
 }
 
 const out = join(outDir, `${name}.${format}`);

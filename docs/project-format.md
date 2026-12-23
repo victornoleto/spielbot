@@ -56,6 +56,7 @@ project in all of them. `theme` overrides the preset's tokens (`bg surf line ink
 onHi`), for a brand color; keep the AA contrast of `ink` and `mut` on `bg` and `surf`. `APP_URL` in the environment
 overrides `app.baseUrl`. `app.zoom` sets how far the camera eases in on clicks and callouts in app scenes (the
 preset's value, usually 1.22, when absent); `1` keeps the window still.
+`app.fill: true` shows the recording over the whole frame: no window, no ground and no camera.
 
 ### Cards
 

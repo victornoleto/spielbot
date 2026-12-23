@@ -95,7 +95,10 @@ function appScene(scene, dur) {
     const url = meta.marks?.url;
     const badges = badgesHtml(scene, c, dur);
     // Window geometry: 1600 px wide centered, or 1536 under a 44 px browser bar.
-    const bar = A.bar ? 44 : 0, W = A.bar ? 1536 : 1600, H = W * 9 / 16, L = (1920 - W) / 2, Tp = (1080 - H - bar) / 2 + bar, k = W / 1920;
+    // project.json app.fill: the clip takes the whole frame, with no window, ground or camera.
+    if (cfg.app?.fill) Object.assign(A, { bar: false, radius: 0, zoom: 1, shadow: 'none' });
+    const W0 = cfg.app?.fill ? 1920 : A.bar ? 1536 : 1600;
+    const bar = A.bar ? 44 : 0, W = W0, H = W * 9 / 16, L = (1920 - W) / 2, Tp = (1080 - H - bar) / 2 + bar, k = W / 1920;
     const toScreen = (x, y) => [L + x * k, Tp + y * k];
     // Callouts (h.callout): an outline drawn around the element and a numbered tag, in the same layer as the video.
     const notes = (meta.callouts ?? []).map((n, i) => ({ ...n, n: i + 1, t: r2(n.t + LEAD) })).filter((n) => n.t >= 0 && n.t + 0.5 < dur);
